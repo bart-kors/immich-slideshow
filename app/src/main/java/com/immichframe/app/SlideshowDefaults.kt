@@ -15,8 +15,11 @@ object SlideshowDefaults {
     /** Crossfade duration during 30s auto-advance. */
     const val CROSSFADE_DURATION_MS: Int = 800
 
-    /** Pager virtual count gives the carousel its "infinite" feel. */
-    const val PAGER_VIRTUAL_COUNT: Int = 10_000
+    /**
+     * Pager virtual count gives the carousel its "infinite" feel. Starting
+     * halfway at 30 s per slide, this lasts for decades.
+     */
+    const val PAGER_VIRTUAL_COUNT: Int = 100_000_000
 
     /** Weather polling interval — matches Open-Meteo's update cadence. */
     const val WEATHER_REFRESH_MS: Long = 15L * 60_000L
@@ -35,3 +38,7 @@ object SlideshowDefaults {
     const val BLUR_RADIUS: Float = 25f
     const val BLUR_SAMPLING: Float = 6f
 }
+
+/** Maps a virtual pager page to an asset index, wrapping in both directions. */
+fun assetIndexFor(page: Int, startPage: Int, count: Int): Int =
+    if (count == 0) 0 else (page - startPage).mod(count)

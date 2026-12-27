@@ -100,8 +100,7 @@ fun SlideshowScreen(
     val pagerStartPage = remember { PAGER_VIRTUAL_COUNT / 2 }
     val pagerState = rememberPagerState(initialPage = pagerStartPage) { PAGER_VIRTUAL_COUNT }
     val assetCount = assets?.size ?: 0
-    val currentIndex = if (assetCount == 0) 0 else
-        ((pagerState.currentPage - pagerStartPage) % assetCount + assetCount) % assetCount
+    val currentIndex = assetIndexFor(pagerState.currentPage, pagerStartPage, assetCount)
     val nextIndex = if (assetCount == 0) 0 else (currentIndex + 1) % assetCount
 
     val crossfadeAlpha = remember { Animatable(0f) }
@@ -385,7 +384,7 @@ private fun SlideshowContent(
     kenBurnsEffect: Boolean,
 ) {
     val n = assets.size
-    val currentAsset = assets[((pagerState.currentPage - pagerStartPage) % n + n) % n]
+    val currentAsset = assets[assetIndexFor(pagerState.currentPage, pagerStartPage, n)]
 
     HorizontalPager(
         state = pagerState,
@@ -394,7 +393,7 @@ private fun SlideshowContent(
         userScrollEnabled = imageScale <= 1f,
         key = { page -> page },
     ) { page ->
-        val assetIndex = ((page - pagerStartPage) % n + n) % n
+        val assetIndex = assetIndexFor(page, pagerStartPage, n)
         val asset = assets[assetIndex]
         val isCurrent = page == pagerState.currentPage
         SlideshowPage(
