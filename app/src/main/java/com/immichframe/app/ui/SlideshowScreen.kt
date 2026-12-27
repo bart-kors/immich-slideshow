@@ -114,14 +114,13 @@ fun SlideshowScreen(
     LaunchedEffect(albumId, serverUrl, apiKey) {
         assets = null
         error = null
-        try {
-            val loaded = immichRepository.loadAlbumAssets(serverUrl, apiKey, albumId)
-            albumName = loaded.albumName
-            assets = loaded.assets
-            pagerState.scrollToPage(pagerStartPage)
-        } catch (t: Throwable) {
-            error = t.message ?: t.toString()
+        val loaded = retryWithBackoff(onError = { error = it.message ?: it.toString() }) {
+            immichRepository.loadAlbumAssets(serverUrl, apiKey, albumId)
         }
+        error = null
+        albumName = loaded.albumName
+        assets = loaded.assets
+        pagerState.scrollToPage(pagerStartPage)
     }
 
     LaunchedEffect(pagerState.currentPage) {

@@ -52,6 +52,7 @@ import com.immichframe.app.ImageLoaderProvider
 import com.immichframe.app.ImmichRepository
 import com.immichframe.app.SettingsRepository
 import com.immichframe.app.db.AlbumEntity
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 @Composable
@@ -76,6 +77,8 @@ fun AlbumsScreen(
         refreshing = true
         try {
             immichRepository.refreshAlbums(serverUrl, apiKey)
+        } catch (e: CancellationException) {
+            throw e
         } catch (t: Throwable) {
             error = t.message ?: t.toString()
         } finally {
