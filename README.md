@@ -128,8 +128,8 @@ cd immich-slideshow
 The signed-with-debug-keystore APK lands at
 `app/build/outputs/apk/release/app-release.apk`.
 
-Tooling: Kotlin 2.2, AGP 9.2, Gradle 9.5, Compose BOM 2026.05, Room 2.8,
-Media3 1.10, Koin 4.2. JDK 17.
+Tooling: Kotlin 2.5, AGP 9.5, Gradle 9.9, Compose BOM 2026.09, Room 3.0,
+Media3 1.11, Coil 3.6, Koin 4.2. JDK 17.
 
 ## Tech stack
 
