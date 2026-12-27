@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Animation
@@ -25,7 +26,6 @@ import androidx.compose.material.icons.filled.BlurOn
 import androidx.compose.material.icons.filled.LocationCity
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.AlertDialog
@@ -274,7 +274,7 @@ fun SettingsScreen(
                         title = stringResource(R.string.settings_open_android_title),
                         summary = stringResource(R.string.settings_open_android_summary),
                     ),
-                    trailingIcon = Icons.Filled.OpenInNew,
+                    trailingIcon = Icons.AutoMirrored.Filled.OpenInNew,
                     onClick = {
                         context.startActivity(
                             Intent(Settings.ACTION_SETTINGS).apply {

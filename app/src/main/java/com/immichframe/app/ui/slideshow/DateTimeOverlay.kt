@@ -22,7 +22,7 @@ import java.util.Locale
 /** Top-right pill showing local time + Dutch-locale date. Refreshes every 30 s. */
 @Composable
 internal fun DateTimeOverlay(modifier: Modifier = Modifier) {
-    val nlLocale = remember { Locale("nl", "NL") }
+    val nlLocale = remember { Locale.forLanguageTag("nl-NL") }
     val dateFmt = remember(nlLocale) { SimpleDateFormat("d MMMM yyyy", nlLocale) }
     val timeFmt = remember(nlLocale) { SimpleDateFormat("HH:mm", nlLocale) }
 

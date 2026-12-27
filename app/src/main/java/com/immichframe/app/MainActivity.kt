@@ -95,7 +95,7 @@ private fun wakeScreen(activity: Activity) {
         PowerManager.ACQUIRE_CAUSES_WAKEUP or
         PowerManager.ON_AFTER_RELEASE
     val wl = pm.newWakeLock(flags, "ImmichSlideshow:wake")
-    runCatching {
+    val _ = runCatching {
         wl.acquire(3_000L)
         wl.release()
     }

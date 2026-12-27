@@ -32,7 +32,7 @@ class WeatherApi {
                 val req = Request.Builder().url(url).build()
                 client.newCall(req).execute().use { resp ->
                     if (!resp.isSuccessful) return@use null
-                    val body = resp.body?.string() ?: return@use null
+                    val body = resp.body.string()
                     val parsed = json.decodeFromString<OpenMeteoResponse>(body)
                     parsed.current?.let {
                         WeatherSnapshot(tempCelsius = it.temperature_2m, weatherCode = it.weather_code)
@@ -51,7 +51,7 @@ class WeatherApi {
                 val req = Request.Builder().url(url).build()
                 client.newCall(req).execute().use { resp ->
                     if (!resp.isSuccessful) return@use emptyList<CityResult>()
-                    val body = resp.body?.string() ?: return@use emptyList<CityResult>()
+                    val body = resp.body.string()
                     json.decodeFromString<GeocodingResponse>(body).results
                         ?.map {
                             CityResult(

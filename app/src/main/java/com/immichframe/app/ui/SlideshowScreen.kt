@@ -17,6 +17,9 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -70,7 +73,7 @@ private val CONTROLS_TIMEOUT_MS = SlideshowDefaults.CONTROLS_TIMEOUT_MS
 private val HINT_TIMEOUT_MS = SlideshowDefaults.HINT_TIMEOUT_MS
 private val PAGER_VIRTUAL_COUNT = SlideshowDefaults.PAGER_VIRTUAL_COUNT
 
-@OptIn(UnstableApi::class)
+@androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 fun SlideshowScreen(
     albumId: String,
@@ -172,7 +175,7 @@ fun SlideshowScreen(
         val url = nextVideoUrl ?: return@LaunchedEffect
         // runInterruptible so cancelling the effect (slide changed) aborts the
         // in-flight download instead of wasting the frame's bandwidth.
-        runCatching {
+        val _ = runCatching {
             runInterruptible(Dispatchers.IO) {
                 val source = CacheDataSource.Factory()
                     .setCache(VideoCache.get(context))
@@ -368,7 +371,7 @@ fun SlideshowScreen(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = if (videoMuted) Icons.Filled.VolumeOff else Icons.Filled.VolumeUp,
+                        imageVector = if (videoMuted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
                         contentDescription = if (videoMuted) stringResource(R.string.common_unmute) else stringResource(R.string.common_mute),
                         tint = Color.White,
                         modifier = Modifier.size(32.dp),
@@ -380,7 +383,6 @@ fun SlideshowScreen(
 }
 
 @androidx.annotation.OptIn(UnstableApi::class)
-@OptIn(UnstableApi::class)
 @Composable
 private fun SlideshowContent(
     assets: List<AssetDto>,
@@ -433,7 +435,6 @@ private fun SlideshowContent(
 }
 
 @androidx.annotation.OptIn(UnstableApi::class)
-@OptIn(UnstableApi::class)
 @Composable
 private fun SlideshowPage(
     asset: AssetDto,
@@ -596,7 +597,6 @@ private class PlayerHolder(val player: ExoPlayer) : RememberObserver {
 }
 
 @androidx.annotation.OptIn(UnstableApi::class)
-@OptIn(UnstableApi::class)
 @Composable
 private fun VideoPlayer(
     url: String,
@@ -815,7 +815,7 @@ private fun ErrorState(message: String, onExit: () -> Unit) {
         Text(message, color = Color(0xFFFF8888), style = MaterialTheme.typography.bodySmall)
         Spacer(Modifier.height(16.dp))
         IconButton(onClick = onExit) {
-            Icon(Icons.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = Color.White)
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = Color.White)
         }
     }
 }
@@ -830,7 +830,7 @@ private fun EmptyState(onExit: () -> Unit) {
         Text(stringResource(R.string.slideshow_empty), color = Color.White)
         Spacer(Modifier.height(16.dp))
         IconButton(onClick = onExit) {
-            Icon(Icons.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = Color.White)
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = Color.White)
         }
     }
 }

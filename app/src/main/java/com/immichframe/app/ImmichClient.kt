@@ -79,7 +79,7 @@ class ImmichClient {
             val req = Request.Builder().url(thumbnailUrl(baseUrl, assetId)).build()
             client.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) return@use null
-                val bytes = resp.body?.bytes() ?: return@use null
+                val bytes = resp.body.bytes()
                 if (bytes.size > MAX_THUMBNAIL_BYTES) null else bytes
             }
         }.getOrNull()

@@ -68,10 +68,10 @@ internal fun formatAssetDate(asset: AssetDto): String =
 
 internal fun formatIsoToDutch(raw: String?, zone: TimeZone): String {
     if (raw.isNullOrBlank()) return ""
-    val nl = Locale("nl", "NL")
+    val nl = Locale.forLanguageTag("nl-NL")
     val out = SimpleDateFormat("d MMMM yyyy", nl).apply { timeZone = zone }
     for (pattern in isoCandidates) {
-        runCatching {
+        val _ = runCatching {
             val parsed = SimpleDateFormat(pattern, Locale.US).apply { timeZone = zone }.parse(raw)
             if (parsed != null) return out.format(parsed)
         }
