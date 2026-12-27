@@ -47,6 +47,11 @@ android {
         compose = true
     }
 
+    testOptions {
+        // Lets tests create Android types such as Context without Robolectric.
+        unitTests.isReturnDefaultValues = true
+    }
+
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"

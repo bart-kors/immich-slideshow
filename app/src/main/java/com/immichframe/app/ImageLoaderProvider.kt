@@ -2,6 +2,7 @@ package com.immichframe.app
 
 import android.content.Context
 import coil3.ImageLoader
+import coil3.annotation.ExperimentalCoilApi
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
 
@@ -19,12 +20,18 @@ class ImageLoaderProvider(context: Context, private val client: ImmichClient) {
 
     private var cached: Pair<String, ImageLoader>? = null
 
+    @OptIn(ExperimentalCoilApi::class)
     @Synchronized
     fun get(apiKey: String): ImageLoader {
         cached?.let { (key, loader) -> if (key == apiKey) return loader }
         val loader = ImageLoader.Builder(appContext)
             .components {
-                add(OkHttpNetworkFetcherFactory(callFactory = { client.okHttp(apiKey) }))
+                add(
+                    OkHttpNetworkFetcherFactory(
+                        callFactory = { client.okHttp(apiKey) },
+                        cacheStrategy = { SuccessOnlyCacheStrategy },
+                    ),
+                )
             }
             .crossfade(true)
             .build()
