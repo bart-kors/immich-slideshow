@@ -91,6 +91,8 @@ class ImmichClient {
         private val jsonForRetrofit = Json {
             ignoreUnknownKeys = true
             coerceInputValues = true
+            // Immich only returns exif (city, country) when withExif is actually sent.
+            encodeDefaults = true
         }
 
         // Pure URL builders kept as companion functions so callers don't need an instance
