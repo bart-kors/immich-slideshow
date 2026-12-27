@@ -706,6 +706,7 @@ private fun VideoPlayer(
         }
     }
 
+    val currentPaused by rememberUpdatedState(paused)
     DisposableEffect(lifecycleOwner, player) {
         val listener = object : Player.Listener {
             override fun onPlaybackStateChanged(state: Int) {
@@ -723,6 +724,8 @@ private fun VideoPlayer(
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_STOP -> player.pause()
+                // Resume where ON_STOP paused, unless the user had paused the video.
+                Lifecycle.Event.ON_START -> player.playWhenReady = !currentPaused
                 else -> {}
             }
         }
