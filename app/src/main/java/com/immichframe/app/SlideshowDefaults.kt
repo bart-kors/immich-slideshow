@@ -21,6 +21,9 @@ object SlideshowDefaults {
      */
     const val PAGER_VIRTUAL_COUNT: Int = 100_000_000
 
+    /** How often a finished video asks for the next slide until the page has changed. */
+    const val VIDEO_ADVANCE_RETRY_MS: Long = 3_000L
+
     /** Weather polling interval — matches Open-Meteo's update cadence. */
     const val WEATHER_REFRESH_MS: Long = 15L * 60_000L
 

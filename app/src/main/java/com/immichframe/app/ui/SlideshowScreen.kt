@@ -155,6 +155,14 @@ fun SlideshowScreen(
             pagerState.animateScrollToPage(pagerState.currentPage + 1)
         }
     }
+    // Called repeatedly by a finished video. The target is fixed to the page after
+    // that video so a late call can never skip a slide, and a scroll that is
+    // already running (a drag, or an earlier call) is left alone.
+    val advanceFrom: (Int) -> Unit = { page ->
+        if (pagerState.currentPage == page && !pagerState.isScrollInProgress) {
+            scope.launch { pagerState.animateScrollToPage(page + 1) }
+        }
+    }
     val goPrevious: () -> Unit = {
         scope.launch {
             pagerState.animateScrollToPage(pagerState.currentPage - 1)
@@ -232,7 +240,7 @@ fun SlideshowScreen(
                 okHttp = okHttp,
                 videoPaused = videoPaused,
                 videoMuted = videoMuted,
-                onAdvance = advance,
+                onAdvanceFrom = advanceFrom,
                 onTap = {
                     val isVideoNow = assets?.getOrNull(currentIndex)?.assetType() == AssetType.VIDEO
                     if (isVideoNow) videoPaused = !videoPaused
@@ -385,7 +393,7 @@ private fun SlideshowContent(
     okHttp: okhttp3.OkHttpClient,
     videoPaused: Boolean,
     videoMuted: Boolean,
-    onAdvance: () -> Unit,
+    onAdvanceFrom: (page: Int) -> Unit,
     onTap: () -> Unit,
     onSwipeUp: () -> Unit,
     blurredBackground: Boolean,
@@ -412,7 +420,7 @@ private fun SlideshowContent(
             okHttp = okHttp,
             videoPaused = videoPaused,
             videoMuted = videoMuted,
-            onCompleted = onAdvance,
+            onCompleted = { onAdvanceFrom(page) },
             onTap = onTap,
             onSwipeUp = onSwipeUp,
             blurredBackground = blurredBackground,
@@ -422,7 +430,7 @@ private fun SlideshowContent(
     }
 
     if (currentAsset.assetType() == AssetType.OTHER) {
-        LaunchedEffect(pagerState.currentPage) { onAdvance() }
+        LaunchedEffect(pagerState.currentPage) { onAdvanceFrom(pagerState.currentPage) }
     }
 }
 
@@ -652,7 +660,12 @@ private fun VideoPlayer(
         if (advanceRequested) {
             // give MediaCodec / MediaServer a beat to clean up before the next ExoPlayer instance is built
             delay(1_000)
-            onCompleted()
+            // A drag can cancel the scroll to the next page, so keep asking. This
+            // player leaves the composition, and ends the loop, when the page changes.
+            while (true) {
+                onCompleted()
+                delay(SlideshowDefaults.VIDEO_ADVANCE_RETRY_MS)
+            }
         }
     }
 
