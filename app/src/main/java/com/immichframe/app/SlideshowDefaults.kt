@@ -37,9 +37,13 @@ object SlideshowDefaults {
     const val MUTE_HIT_SIZE_DP: Int = 240
     const val MUTE_HIT_INSET_DP: Int = 10
 
-    /** Blur transformation parameters for the no-bars fill behind landscape/portrait shots. */
+    /**
+     * Blur transformation parameters for the no-bars fill behind landscape/portrait
+     * shots. The sampling fits the small Immich thumbnail (about 250 px), which
+     * replaces the large preview as the source.
+     */
     const val BLUR_RADIUS: Float = 25f
-    const val BLUR_SAMPLING: Float = 6f
+    const val BLUR_SAMPLING: Float = 1.5f
 }
 
 /** Maps a virtual pager page to an asset index, wrapping in both directions. */

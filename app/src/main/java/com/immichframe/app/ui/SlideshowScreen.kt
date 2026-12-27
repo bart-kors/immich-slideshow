@@ -1,5 +1,6 @@
 package com.immichframe.app.ui
 
+import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -256,8 +257,8 @@ fun SlideshowScreen(
                 if (blurredBackground) {
                     AsyncImage(
                         model = ImageRequest.Builder(context)
-                            .data(ImmichClient.previewUrl(serverUrl, nextAsset.id))
-                            .transformations(BlurTransformation(context, radius = 25f, sampling = 6f))
+                            .data(ImmichClient.thumbnailUrl(serverUrl, nextAsset.id))
+                            .transformations(backgroundBlur(context))
                             .build(),
                         imageLoader = imageLoader,
                         contentDescription = null,
@@ -488,8 +489,8 @@ private fun SlideshowPage(
                     // Blurred fill background — same image cropped + blurred so there are no black bars.
                     AsyncImage(
                         model = ImageRequest.Builder(context)
-                            .data(ImmichClient.previewUrl(serverUrl, asset.id))
-                            .transformations(BlurTransformation(context, radius = 25f, sampling = 6f))
+                            .data(ImmichClient.thumbnailUrl(serverUrl, asset.id))
+                            .transformations(backgroundBlur(context))
                             .build(),
                         imageLoader = imageLoader,
                         contentDescription = null,
@@ -711,6 +712,12 @@ private fun VideoPlayer(
         }
     }
 }
+
+private fun backgroundBlur(context: Context) = BlurTransformation(
+    context,
+    radius = SlideshowDefaults.BLUR_RADIUS,
+    sampling = SlideshowDefaults.BLUR_SAMPLING,
+)
 
 @Composable
 private fun ControlsOverlay(
