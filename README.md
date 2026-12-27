@@ -23,8 +23,8 @@ asset metadata as overlays.
 - **Overlays.** Current date/time (locale-aware), weather (from
   [Open-Meteo](https://open-meteo.com), free, no API key), and per-asset
   metadata (date, place).
-- **Gestures.** Horizontal swipe to jump prev/next, pinch to zoom, swipe up
-  to return to the album picker.
+- **Gestures.** Horizontal swipe to jump prev/next, swipe up to return to the
+  album picker.
 - **Sleep schedule.** Optional daily off/on time so the frame dims its
   backlight at night and resumes in the morning.
 - **Boot-to-app.** Installs as the default launcher so the frame goes

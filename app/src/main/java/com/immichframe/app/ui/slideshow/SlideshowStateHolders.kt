@@ -4,41 +4,6 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.immichframe.app.SlideshowDefaults
-
-/**
- * Mutable, observable pinch-and-pan state for the current image page.
- * Lifted out of SlideshowScreen so the screen body stays readable.
- */
-@Stable
-class ZoomState {
-    var scale by mutableStateOf(1f)
-        private set
-    var offsetX by mutableStateOf(0f)
-        private set
-    var offsetY by mutableStateOf(0f)
-        private set
-
-    val isZoomed: Boolean get() = scale > 1f
-
-    fun reset() {
-        scale = 1f
-        offsetX = 0f
-        offsetY = 0f
-    }
-
-    /** Apply a transform delta from a 2-finger pinch (or a 1-finger pan while zoomed in). */
-    fun apply(newScale: Float, panX: Float, panY: Float) {
-        scale = newScale.coerceIn(1f, SlideshowDefaults.MAX_IMAGE_SCALE)
-        if (scale > 1f) {
-            offsetX += panX
-            offsetY += panY
-        } else {
-            offsetX = 0f
-            offsetY = 0f
-        }
-    }
-}
 
 /**
  * Tracks the controls overlay + swipe-up hint timers.

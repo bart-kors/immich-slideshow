@@ -94,10 +94,6 @@ fun SlideshowScreen(
     val interactionNonce = controls.interactionNonce
     var videoPaused by remember { mutableStateOf(false) }
     var videoMuted by remember { mutableStateOf(true) }
-    val zoom = remember { com.immichframe.app.ui.slideshow.ZoomState() }
-    val imageScale = zoom.scale
-    val imageOffsetX = zoom.offsetX
-    val imageOffsetY = zoom.offsetY
 
     // Page that shows assets[0]. Moves to the current page when the album is refreshed.
     var pagerStartPage by remember { mutableIntStateOf(PAGER_VIRTUAL_COUNT / 2) }
@@ -148,7 +144,6 @@ fun SlideshowScreen(
     LaunchedEffect(pagerState.currentPage) {
         videoPaused = false
         videoMuted = true
-        zoom.reset()
     }
 
     BackHandler { onExit() }
@@ -193,9 +188,9 @@ fun SlideshowScreen(
         }
     }
 
-    // 30 s auto-advance timer (images only, paused while zoomed)
-    LaunchedEffect(pagerState.currentPage, imageScale > 1f, currentAsset?.id) {
-        if (imageScale <= 1f && currentAsset?.assetType() == AssetType.IMAGE) {
+    // 30 s auto-advance timer (images only)
+    LaunchedEffect(pagerState.currentPage, currentAsset?.id) {
+        if (currentAsset?.assetType() == AssetType.IMAGE) {
             delay(SLIDE_INTERVAL_MS)
             autoAdvancing = true
         }
@@ -228,10 +223,6 @@ fun SlideshowScreen(
                 okHttp = okHttp,
                 videoPaused = videoPaused,
                 videoMuted = videoMuted,
-                imageScale = imageScale,
-                imageOffsetX = imageOffsetX,
-                imageOffsetY = imageOffsetY,
-                onImageTransform = { newScale, panX, panY -> zoom.apply(newScale, panX, panY) },
                 onAdvance = advance,
                 onTap = {
                     val isVideoNow = assets?.getOrNull(currentIndex)?.assetType() == AssetType.VIDEO
@@ -393,10 +384,6 @@ private fun SlideshowContent(
     okHttp: okhttp3.OkHttpClient,
     videoPaused: Boolean,
     videoMuted: Boolean,
-    imageScale: Float,
-    imageOffsetX: Float,
-    imageOffsetY: Float,
-    onImageTransform: (newScale: Float, panX: Float, panY: Float) -> Unit,
     onAdvance: () -> Unit,
     onTap: () -> Unit,
     onSwipeUp: () -> Unit,
@@ -411,7 +398,6 @@ private fun SlideshowContent(
         state = pagerState,
         modifier = Modifier.fillMaxSize(),
         beyondViewportPageCount = 2,
-        userScrollEnabled = imageScale <= 1f,
         key = { page -> page },
     ) { page ->
         val assetIndex = assetIndexFor(page, pagerStartPage, n)
@@ -425,10 +411,6 @@ private fun SlideshowContent(
             okHttp = okHttp,
             videoPaused = videoPaused,
             videoMuted = videoMuted,
-            imageScale = if (isCurrent) imageScale else 1f,
-            imageOffsetX = if (isCurrent) imageOffsetX else 0f,
-            imageOffsetY = if (isCurrent) imageOffsetY else 0f,
-            onImageTransform = onImageTransform,
             onCompleted = onAdvance,
             onTap = onTap,
             onSwipeUp = onSwipeUp,
@@ -454,10 +436,6 @@ private fun SlideshowPage(
     okHttp: okhttp3.OkHttpClient,
     videoPaused: Boolean,
     videoMuted: Boolean,
-    imageScale: Float,
-    imageOffsetX: Float,
-    imageOffsetY: Float,
-    onImageTransform: (newScale: Float, panX: Float, panY: Float) -> Unit,
     onCompleted: () -> Unit,
     onTap: () -> Unit,
     onSwipeUp: () -> Unit,
@@ -468,7 +446,7 @@ private fun SlideshowPage(
     val context = LocalContext.current
     when (asset.assetType()) {
         AssetType.IMAGE -> {
-            val kenBurnsActive = kenBurnsEffect && isCurrent && imageScale <= 1f
+            val kenBurnsActive = kenBurnsEffect && isCurrent
             val kenBurnsProgress = remember(asset.id) { Animatable(0f) }
             val kenBurnsDir = remember(asset.id) {
                 val r = kotlin.random.Random(asset.id.hashCode())
@@ -505,25 +483,6 @@ private fun SlideshowPage(
                             onDragCancel = { totalY = 0f },
                             onVerticalDrag = { _, dragAmount -> totalY += dragAmount },
                         )
-                    }
-                    .pointerInput(asset.id) {
-                        // Multi-touch only pinch detector — does nothing while a single
-                        // finger is down so swipes pass through to the pager.
-                        awaitEachGesture {
-                            awaitFirstDown(requireUnconsumed = false)
-                            while (true) {
-                                val event = awaitPointerEvent()
-                                val pressed = event.changes.count { it.pressed }
-                                if (pressed == 0) break
-                                if (pressed >= 2) {
-                                    val zoom = event.calculateZoom()
-                                    val pan = event.calculatePan()
-                                    val newScale = (imageScale * zoom).coerceIn(1f, 5f)
-                                    onImageTransform(newScale, pan.x, pan.y)
-                                    event.changes.forEach { it.consume() }
-                                }
-                            }
-                        }
                     },
             ) {
                 if (blurredBackground) {
@@ -552,12 +511,7 @@ private fun SlideshowPage(
                     modifier = Modifier
                         .fillMaxSize()
                         .graphicsLayer {
-                            if (imageScale > 1f) {
-                                scaleX = imageScale
-                                scaleY = imageScale
-                                translationX = imageOffsetX
-                                translationY = imageOffsetY
-                            } else if (kenBurnsEffect) {
+                            if (kenBurnsEffect) {
                                 val t = kenBurnsProgress.value
                                 val s = 1f + 0.15f * t
                                 scaleX = s

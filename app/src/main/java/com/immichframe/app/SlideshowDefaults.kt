@@ -24,9 +24,6 @@ object SlideshowDefaults {
     /** Weather polling interval — matches Open-Meteo's update cadence. */
     const val WEATHER_REFRESH_MS: Long = 15L * 60_000L
 
-    /** Maximum allowed pinch-zoom scale on images. */
-    const val MAX_IMAGE_SCALE: Float = 5f
-
     /** How often the playing album is reloaded to pick up new and removed photos. */
     const val ALBUM_REFRESH_MS: Long = 6L * 60L * 60_000L
 
