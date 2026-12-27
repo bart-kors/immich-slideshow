@@ -398,7 +398,7 @@ private fun SlideshowContent(
     HorizontalPager(
         state = pagerState,
         modifier = Modifier.fillMaxSize(),
-        beyondViewportPageCount = 2,
+        beyondViewportPageCount = 1,
         key = { page -> page },
     ) { page ->
         val assetIndex = assetIndexFor(page, pagerStartPage, n)
