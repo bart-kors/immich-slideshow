@@ -170,10 +170,13 @@ private fun AppRoot() {
         return
     }
 
-    val startDestination = when {
-        current.serverUrl.isBlank() || current.apiKey.isBlank() -> "settings"
-        current.selectedAlbumId.isBlank() -> "albums"
-        else -> "slideshow/${current.selectedAlbumId}"
+    // Decided once: a new start destination rebuilds the whole navigation graph.
+    val startDestination = remember {
+        when {
+            current.serverUrl.isBlank() || current.apiKey.isBlank() -> "settings"
+            current.selectedAlbumId.isBlank() -> "albums"
+            else -> "slideshow/${current.selectedAlbumId}"
+        }
     }
 
     NavHost(navController = nav, startDestination = startDestination) {

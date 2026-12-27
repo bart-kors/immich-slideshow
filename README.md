@@ -115,7 +115,7 @@ Enter:
 - **Server URL** — e.g. `https://photos.example.com`
 - **API key** — paste the key from Immich
 
-After saving, the album picker appears. Tap an album to start the slideshow.
+Tap the check mark to open the album picker. Tap an album to start the slideshow.
 
 ## Building from source
 
