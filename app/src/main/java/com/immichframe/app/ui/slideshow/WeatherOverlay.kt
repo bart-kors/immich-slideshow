@@ -14,10 +14,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import com.immichframe.app.SlideshowDefaults
 import com.immichframe.app.WeatherApi
 import com.immichframe.app.WeatherSnapshot
-import kotlinx.coroutines.delay
+import com.immichframe.app.weatherUpdates
 
 /** Top-left pill showing current temperature + condition emoji for the given coords. */
 @Composable
@@ -27,14 +26,8 @@ internal fun WeatherOverlay(
     modifier: Modifier = Modifier,
 ) {
     val weatherApi: WeatherApi = org.koin.compose.koinInject()
-    @Suppress("ProduceStateDoesNotAssignValue")
     val weather by produceState<WeatherSnapshot?>(null, latitude, longitude, weatherApi) {
-        value = weatherApi.fetch(latitude, longitude)
-        while (true) {
-            delay(SlideshowDefaults.WEATHER_REFRESH_MS)
-            val fresh = weatherApi.fetch(latitude, longitude)
-            if (fresh != null) value = fresh
-        }
+        weatherUpdates { weatherApi.fetch(latitude, longitude) }.collect { value = it }
     }
     val w = weather ?: return
     Row(

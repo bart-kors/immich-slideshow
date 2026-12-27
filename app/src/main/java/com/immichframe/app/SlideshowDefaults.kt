@@ -24,6 +24,9 @@ object SlideshowDefaults {
     /** Weather polling interval — matches Open-Meteo's update cadence. */
     const val WEATHER_REFRESH_MS: Long = 15L * 60_000L
 
+    /** Weather retry interval as long as there is no value yet. */
+    const val WEATHER_RETRY_MS: Long = 60_000L
+
     /** How often the playing album is reloaded to pick up new and removed photos. */
     const val ALBUM_REFRESH_MS: Long = 6L * 60L * 60_000L
 

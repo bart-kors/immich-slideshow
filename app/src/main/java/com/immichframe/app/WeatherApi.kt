@@ -1,6 +1,9 @@
 package com.immichframe.app
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -63,6 +66,19 @@ class WeatherApi {
                 }
             }.getOrDefault(emptyList())
         }
+}
+
+/** Emits every successful [fetch]. Retries sooner until the first one arrives. */
+fun weatherUpdates(fetch: suspend () -> WeatherSnapshot?): Flow<WeatherSnapshot> = flow {
+    var hasValue = false
+    while (true) {
+        val fresh = fetch()
+        if (fresh != null) {
+            hasValue = true
+            emit(fresh)
+        }
+        delay(if (hasValue) SlideshowDefaults.WEATHER_REFRESH_MS else SlideshowDefaults.WEATHER_RETRY_MS)
+    }
 }
 
 data class CityResult(
