@@ -1,7 +1,9 @@
 package com.immichframe.app
 
 import android.content.Context
-import coil.ImageLoader
+import coil3.ImageLoader
+import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import coil3.request.crossfade
 
 /**
  * Hands out one process-wide Coil [ImageLoader] for the current API key.
@@ -21,7 +23,9 @@ class ImageLoaderProvider(context: Context, private val client: ImmichClient) {
     fun get(apiKey: String): ImageLoader {
         cached?.let { (key, loader) -> if (key == apiKey) return loader }
         val loader = ImageLoader.Builder(appContext)
-            .okHttpClient(client.okHttp(apiKey))
+            .components {
+                add(OkHttpNetworkFetcherFactory(callFactory = { client.okHttp(apiKey) }))
+            }
             .crossfade(true)
             .build()
         cached?.second?.shutdown()

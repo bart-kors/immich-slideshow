@@ -9,8 +9,8 @@ import android.renderscript.Allocation
 import android.renderscript.Element
 import android.renderscript.RenderScript
 import android.renderscript.ScriptIntrinsicBlur
-import coil.size.Size
-import coil.transform.Transformation
+import coil3.size.Size
+import coil3.transform.Transformation
 
 /**
  * Copied (and trimmed) from Coil 2.0's removed BlurTransformation.
@@ -21,7 +21,7 @@ class BlurTransformation(
     private val context: Context,
     private val radius: Float = 25f,
     private val sampling: Float = 6f,
-) : Transformation {
+) : Transformation() {
 
     init {
         require(radius in 0.0..25.0) { "radius must be in [0, 25]." }
