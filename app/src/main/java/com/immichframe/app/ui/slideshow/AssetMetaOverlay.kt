@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import com.immichframe.app.AssetDto
 import java.text.SimpleDateFormat
 import java.util.Locale
+import java.util.TimeZone
 
 /** Bottom-center pill showing the asset's location + date taken (or fallbacks). */
 @Composable
@@ -22,10 +23,7 @@ internal fun AssetMetaOverlay(asset: AssetDto, modifier: Modifier = Modifier) {
     val location = listOfNotNull(asset.exifInfo?.city, asset.exifInfo?.country)
         .filter { it.isNotBlank() }
         .joinToString(", ")
-    val rawDate = asset.exifInfo?.dateTimeOriginal
-        ?: asset.localDateTime
-        ?: asset.fileCreatedAt
-    val formattedDate = remember(rawDate) { formatIsoToDutch(rawDate) }
+    val formattedDate = remember(asset) { formatAssetDate(asset) }
     if (location.isBlank() && formattedDate.isBlank()) return
 
     Column(
@@ -56,13 +54,25 @@ private val isoCandidates = arrayOf(
     "yyyy-MM-dd'T'HH:mm:ss",
 )
 
-internal fun formatIsoToDutch(raw: String?): String {
+/**
+ * Immich sends localDateTime as the photo's own wall-clock time with a "Z"
+ * suffix, so it must be read and written in UTC to keep the right day. The
+ * other two are real instants and are shown in the device time zone.
+ */
+internal fun formatAssetDate(asset: AssetDto): String =
+    if (asset.localDateTime != null) {
+        formatIsoToDutch(asset.localDateTime, TimeZone.getTimeZone("UTC"))
+    } else {
+        formatIsoToDutch(asset.exifInfo?.dateTimeOriginal ?: asset.fileCreatedAt, TimeZone.getDefault())
+    }
+
+internal fun formatIsoToDutch(raw: String?, zone: TimeZone): String {
     if (raw.isNullOrBlank()) return ""
     val nl = Locale("nl", "NL")
-    val out = SimpleDateFormat("d MMMM yyyy", nl)
+    val out = SimpleDateFormat("d MMMM yyyy", nl).apply { timeZone = zone }
     for (pattern in isoCandidates) {
         runCatching {
-            val parsed = SimpleDateFormat(pattern, Locale.US).parse(raw)
+            val parsed = SimpleDateFormat(pattern, Locale.US).apply { timeZone = zone }.parse(raw)
             if (parsed != null) return out.format(parsed)
         }
     }
