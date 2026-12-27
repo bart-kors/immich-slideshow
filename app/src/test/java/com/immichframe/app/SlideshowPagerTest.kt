@@ -31,4 +31,11 @@ class SlideshowPagerTest {
         val days = pagesAhead * SlideshowDefaults.SLIDE_INTERVAL_MS / 86_400_000L
         assertTrue("$days days", days > 365 * 10)
     }
+
+    @Test
+    fun `video buffer leaves room for photos on a small heap`() {
+        val mb = 1024 * 1024
+        assertEquals(12 * mb, videoBufferBytes(48L * mb))
+        assertEquals(32 * mb, videoBufferBytes(512L * mb))
+    }
 }

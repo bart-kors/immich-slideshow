@@ -54,6 +54,13 @@ class ImmichClient {
         }
     }
 
+    /**
+     * For photos and videos. The server sends these at once, so a long silence
+     * means a dead connection. Shares the connection pool with [okHttp].
+     */
+    fun mediaHttp(apiKey: String): OkHttpClient =
+        okHttp(apiKey).newBuilder().readTimeout(15, TimeUnit.SECONDS).build()
+
     fun api(baseUrl: String, apiKey: String): ImmichApi {
         val normalized = normalizeBaseUrl(baseUrl)
         cachedApi?.let { (url, key, api) -> if (url == normalized && key == apiKey) return api }

@@ -24,6 +24,12 @@ object SlideshowDefaults {
     /** How often a finished video asks for the next slide until the page has changed. */
     const val VIDEO_ADVANCE_RETRY_MS: Long = 3_000L
 
+    /** Upper limit of the video buffer, for devices with enough memory. */
+    const val VIDEO_BUFFER_MAX_BYTES: Int = 32 * 1024 * 1024
+
+    /** How long a photo that failed to load waits before it is tried again. */
+    const val IMAGE_RETRY_MS: Long = 5_000L
+
     /** Weather polling interval — matches Open-Meteo's update cadence. */
     const val WEATHER_REFRESH_MS: Long = 15L * 60_000L
 
@@ -48,6 +54,13 @@ object SlideshowDefaults {
     const val BLUR_RADIUS: Float = 25f
     const val BLUR_SAMPLING: Float = 1.5f
 }
+
+/**
+ * The player buffers on the app heap, next to several full screen photos. Some
+ * devices give an app only 48 MB, so the buffer may use at most a quarter of it.
+ */
+fun videoBufferBytes(maxHeapBytes: Long): Int =
+    (maxHeapBytes / 4).coerceAtMost(SlideshowDefaults.VIDEO_BUFFER_MAX_BYTES.toLong()).toInt()
 
 /** Maps a virtual pager page to an asset index, wrapping in both directions. */
 fun assetIndexFor(page: Int, startPage: Int, count: Int): Int =

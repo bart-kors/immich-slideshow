@@ -24,11 +24,12 @@ class ImageLoaderProvider(context: Context, private val client: ImmichClient) {
     @Synchronized
     fun get(apiKey: String): ImageLoader {
         cached?.let { (key, loader) -> if (key == apiKey) return loader }
+        val mediaHttp = client.mediaHttp(apiKey)
         val loader = ImageLoader.Builder(appContext)
             .components {
                 add(
                     OkHttpNetworkFetcherFactory(
-                        callFactory = { client.okHttp(apiKey) },
+                        callFactory = { mediaHttp },
                         cacheStrategy = { SuccessOnlyCacheStrategy },
                     ),
                 )

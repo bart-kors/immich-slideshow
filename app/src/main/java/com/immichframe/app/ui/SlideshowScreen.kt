@@ -61,6 +61,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.withContext
 
 // How much of the next video to warm into the disk cache ahead of playback.
 // Enough to cover MediaCodec init + the first seconds so the slide starts from
@@ -108,7 +109,7 @@ fun SlideshowScreen(
     var autoAdvancing by remember { mutableStateOf(false) }
 
     val immichClient: ImmichClient = org.koin.compose.koinInject()
-    val okHttp = remember(immichClient, apiKey) { immichClient.okHttp(apiKey) }
+    val okHttp = remember(immichClient, apiKey) { immichClient.mediaHttp(apiKey) }
     val imageLoaderProvider: ImageLoaderProvider = org.koin.compose.koinInject()
     val imageLoader = remember(apiKey) { imageLoaderProvider.get(apiKey) }
 
@@ -510,36 +511,51 @@ private fun SlideshowPage(
                 // Sharp foreground — Fit by default; Crop for landscape when the user opted in.
                 var loaded by remember(asset.id) { mutableStateOf(false) }
                 var isLandscape by remember(asset.id) { mutableStateOf(false) }
-                AsyncImage(
-                    model = ImageRequest.Builder(context)
-                        .data(ImmichClient.previewUrl(serverUrl, asset.id))
-                        .scale(Scale.FIT)
-                        .crossfade(400)
-                        .build(),
-                    imageLoader = imageLoader,
-                    contentDescription = asset.originalFileName,
-                    contentScale = if (cropLandscape && isLandscape)
-                        ContentScale.Crop else ContentScale.Fit,
-                    onSuccess = {
-                        isLandscape = it.result.image.run { width > height }
-                        loaded = true
-                    },
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer {
-                            if (kenBurnsEffect) {
-                                val t = kenBurnsProgress.value
-                                val s = 1f + 0.15f * t
-                                scaleX = s
-                                scaleY = s
-                                // Pan within the safe area gained from the scale-up so no edge is exposed.
-                                val maxPanX = size.width * (s - 1f) * 0.5f
-                                val maxPanY = size.height * (s - 1f) * 0.5f
-                                translationX = kenBurnsDir.first * maxPanX * t
-                                translationY = kenBurnsDir.second * maxPanY * t
-                            }
+                // Coil does not retry by itself, which would leave the spinner until the next slide.
+                var attempt by remember(asset.id) { mutableIntStateOf(0) }
+                var failed by remember(asset.id, attempt) { mutableStateOf(false) }
+                LaunchedEffect(asset.id, failed) {
+                    if (failed) {
+                        // After a Wi-Fi dropout the pool holds dead connections. Reusing them
+                        // one by one would cost a full timeout each.
+                        withContext(Dispatchers.IO) { okHttp.connectionPool.evictAll() }
+                        delay(SlideshowDefaults.IMAGE_RETRY_MS)
+                        attempt++
+                    }
+                }
+                key(attempt) {
+                    AsyncImage(
+                        model = ImageRequest.Builder(context)
+                            .data(ImmichClient.previewUrl(serverUrl, asset.id))
+                            .scale(Scale.FIT)
+                            .crossfade(400)
+                            .build(),
+                        imageLoader = imageLoader,
+                        contentDescription = asset.originalFileName,
+                        contentScale = if (cropLandscape && isLandscape)
+                            ContentScale.Crop else ContentScale.Fit,
+                        onSuccess = {
+                            isLandscape = it.result.image.run { width > height }
+                            loaded = true
                         },
-                )
+                        onError = { failed = true },
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                if (kenBurnsEffect) {
+                                    val t = kenBurnsProgress.value
+                                    val s = 1f + 0.15f * t
+                                    scaleX = s
+                                    scaleY = s
+                                    // Pan within the safe area gained from the scale-up so no edge is exposed.
+                                    val maxPanX = size.width * (s - 1f) * 0.5f
+                                    val maxPanY = size.height * (s - 1f) * 0.5f
+                                    translationX = kenBurnsDir.first * maxPanX * t
+                                    translationY = kenBurnsDir.second * maxPanY * t
+                                }
+                            },
+                    )
+                }
                 if (!loaded) SpinnerOverlay()
             }
         }
@@ -628,7 +644,7 @@ private fun VideoPlayer(
                 /* bufferForPlaybackMs = */ 2_000,
                 /* bufferForPlaybackAfterRebufferMs = */ 5_000,
             )
-            .setTargetBufferBytes(32 * 1024 * 1024)
+            .setTargetBufferBytes(videoBufferBytes(Runtime.getRuntime().maxMemory()))
             .build()
         PlayerHolder(
             ExoPlayer.Builder(context)
