@@ -25,7 +25,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -49,11 +48,11 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
 import coil3.ImageLoader
-import coil3.compose.SubcomposeAsyncImage
-import coil3.compose.SubcomposeAsyncImageContent
+import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import coil3.request.transformations
+import coil3.size.Scale
 import com.immichframe.app.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -255,7 +254,7 @@ fun SlideshowScreen(
                     .graphicsLayer { alpha = crossfadeAlpha.value },
             ) {
                 if (blurredBackground) {
-                    SubcomposeAsyncImage(
+                    AsyncImage(
                         model = ImageRequest.Builder(context)
                             .data(ImmichClient.previewUrl(serverUrl, nextAsset.id))
                             .transformations(BlurTransformation(context, radius = 25f, sampling = 6f))
@@ -264,28 +263,20 @@ fun SlideshowScreen(
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize(),
-                        loading = {},
-                        error = {},
                     )
                 }
-                SubcomposeAsyncImage(
+                var isLandscape by remember(nextAsset.id) { mutableStateOf(false) }
+                AsyncImage(
                     model = ImageRequest.Builder(context)
                         .data(ImmichClient.previewUrl(serverUrl, nextAsset.id))
+                        .scale(Scale.FIT)
                         .build(),
                     imageLoader = imageLoader,
                     contentDescription = nextAsset.originalFileName,
+                    contentScale = if (cropLandscape && isLandscape)
+                        ContentScale.Crop else ContentScale.Fit,
+                    onSuccess = { isLandscape = it.result.image.run { width > height } },
                     modifier = Modifier.fillMaxSize(),
-                    loading = {},
-                    error = {},
-                    success = { state ->
-                        val intrinsic = state.painter.intrinsicSize
-                        val isLandscape = intrinsic.isSpecified &&
-                            intrinsic.width > intrinsic.height
-                        SubcomposeAsyncImageContent(
-                            contentScale = if (cropLandscape && isLandscape)
-                                ContentScale.Crop else ContentScale.Fit,
-                        )
-                    },
                 )
             }
         }
@@ -495,7 +486,7 @@ private fun SlideshowPage(
             ) {
                 if (blurredBackground) {
                     // Blurred fill background — same image cropped + blurred so there are no black bars.
-                    SubcomposeAsyncImage(
+                    AsyncImage(
                         model = ImageRequest.Builder(context)
                             .data(ImmichClient.previewUrl(serverUrl, asset.id))
                             .transformations(BlurTransformation(context, radius = 25f, sampling = 6f))
@@ -504,18 +495,25 @@ private fun SlideshowPage(
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize(),
-                        loading = {},
-                        error = {},
                     )
                 }
                 // Sharp foreground — Fit by default; Crop for landscape when the user opted in.
-                SubcomposeAsyncImage(
+                var loaded by remember(asset.id) { mutableStateOf(false) }
+                var isLandscape by remember(asset.id) { mutableStateOf(false) }
+                AsyncImage(
                     model = ImageRequest.Builder(context)
                         .data(ImmichClient.previewUrl(serverUrl, asset.id))
+                        .scale(Scale.FIT)
                         .crossfade(400)
                         .build(),
                     imageLoader = imageLoader,
                     contentDescription = asset.originalFileName,
+                    contentScale = if (cropLandscape && isLandscape)
+                        ContentScale.Crop else ContentScale.Fit,
+                    onSuccess = {
+                        isLandscape = it.result.image.run { width > height }
+                        loaded = true
+                    },
                     modifier = Modifier
                         .fillMaxSize()
                         .graphicsLayer {
@@ -531,18 +529,8 @@ private fun SlideshowPage(
                                 translationY = kenBurnsDir.second * maxPanY * t
                             }
                         },
-                    loading = { SpinnerOverlay() },
-                    error = { SpinnerOverlay() },
-                    success = { state ->
-                        val intrinsic = state.painter.intrinsicSize
-                        val isLandscape = intrinsic.isSpecified &&
-                            intrinsic.width > intrinsic.height
-                        SubcomposeAsyncImageContent(
-                            contentScale = if (cropLandscape && isLandscape)
-                                ContentScale.Crop else ContentScale.Fit,
-                        )
-                    },
                 )
+                if (!loaded) SpinnerOverlay()
             }
         }
         AssetType.VIDEO -> {
