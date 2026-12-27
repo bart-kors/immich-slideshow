@@ -27,6 +27,9 @@ object SlideshowDefaults {
     /** Maximum allowed pinch-zoom scale on images. */
     const val MAX_IMAGE_SCALE: Float = 5f
 
+    /** How often the playing album is reloaded to pick up new and removed photos. */
+    const val ALBUM_REFRESH_MS: Long = 6L * 60L * 60_000L
+
     /** Slop the user needs to drag up before the slideshow exits to album picker. */
     const val SWIPE_UP_EXIT_THRESHOLD_DP: Int = 120
 

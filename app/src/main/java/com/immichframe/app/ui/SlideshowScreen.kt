@@ -53,8 +53,10 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import coil3.request.transformations
 import com.immichframe.app.*
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 
@@ -97,7 +99,8 @@ fun SlideshowScreen(
     val imageOffsetX = zoom.offsetX
     val imageOffsetY = zoom.offsetY
 
-    val pagerStartPage = remember { PAGER_VIRTUAL_COUNT / 2 }
+    // Page that shows assets[0]. Moves to the current page when the album is refreshed.
+    var pagerStartPage by remember { mutableIntStateOf(PAGER_VIRTUAL_COUNT / 2) }
     val pagerState = rememberPagerState(initialPage = pagerStartPage) { PAGER_VIRTUAL_COUNT }
     val assetCount = assets?.size ?: 0
     val currentIndex = assetIndexFor(pagerState.currentPage, pagerStartPage, assetCount)
@@ -121,6 +124,25 @@ fun SlideshowScreen(
         albumName = loaded.albumName
         assets = loaded.assets
         pagerState.scrollToPage(pagerStartPage)
+
+        // Pick up new and removed photos quietly. A failed refresh keeps the old list.
+        while (true) {
+            delay(SlideshowDefaults.ALBUM_REFRESH_MS)
+            val fresh = try {
+                immichRepository.loadAlbumAssets(serverUrl, apiKey, albumId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                continue
+            }
+            // Not in the middle of a swipe or crossfade: the next photo may change.
+            snapshotFlow { autoAdvancing || pagerState.isScrollInProgress }.first { !it }
+            val old = assets.orEmpty()
+            val current = assetIndexFor(pagerState.currentPage, pagerStartPage, old.size)
+            albumName = fresh.albumName
+            assets = mergeRefreshedAssets(old, fresh.assets, current)
+            pagerStartPage = pagerState.currentPage
+        }
     }
 
     LaunchedEffect(pagerState.currentPage) {
