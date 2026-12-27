@@ -1,0 +1,77 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    # Explicit bash also turns on pipefail
+    shell: bash
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # Holds the signing secrets and needs approval by a reviewer
+    environment: release
+    permissions:
+      contents: write # create the draft release
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up JDK
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      # No cache in the job that signs
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-disabled: true
+      - name: Check that the tag matches versionName
+        run: |
+          version=$(sed -nE 's/^ *versionName = "([^"]+)".*/\1/p' app/build.gradle.kts)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match versionName $version"
+            exit 1
+          fi
+      - name: Test
+        run: ./gradlew :app:testDebugUnitTest
+      - name: Build signed APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          RELEASE_STORE_FILE: ${{ runner.temp }}/release.keystore
+        run: |
+          trap 'rm -f "$RELEASE_STORE_FILE"' EXIT
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RELEASE_STORE_FILE"
+          ./gradlew :app:assembleRelease
+      # Installed frames only accept an update signed with this certificate
+      - name: Check the signing certificate
+        env:
+          EXPECTED_SHA256: 404a9a8a51e993faecd8e001723b58eb0b06078027ff864be70993b2204fcbcf
+        run: |
+          certs=$("$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk)
+          signers=$(sed -nE 's/^.*certificate SHA-256 digest: ([0-9a-f]+)$/\1/p' <<< "$certs" | sort -u)
+          echo "Signed by: $signers"
+          if [ "$signers" != "$EXPECTED_SHA256" ]; then
+            echo "Expected exactly this signer: $EXPECTED_SHA256"
+            exit 1
+          fi
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk app-release.apk
+          sha256sum app-release.apk > app-release.apk.sha256
+          gh release create "$GITHUB_REF_NAME" app-release.apk app-release.apk.sha256 --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --draft

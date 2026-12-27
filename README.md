@@ -125,11 +125,33 @@ cd immich-slideshow
 ./gradlew :app:assembleRelease
 ```
 
-The signed-with-debug-keystore APK lands at
-`app/build/outputs/apk/release/app-release.apk`.
+The APK lands in `app/build/outputs/apk/release/`. It is signed with your own
+debug keystore (`~/.android/debug.keystore`); without one the build produces
+an unsigned `app-release-unsigned.apk`. Android only installs an update over an
+existing app when both have the same signature, so your own build cannot update
+an app installed from Releases, or the other way around.
 
 Tooling: Kotlin 2.5, AGP 9.5, Gradle 9.9, Compose BOM 2026.09, Room 3.0,
 Media3 1.11, Coil 3.6, Koin 4.2. JDK 17.
+
+## CI and releases
+
+Every pull request and every push to `main` runs the unit tests, lint, a debug
+build and a release build ([ci.yml](.github/workflows/ci.yml)). These runs have
+no access to the signing key.
+
+To make a release:
+
+1. Raise `versionCode` and `versionName` in `app/build.gradle.kts` and get that
+   change onto `main`.
+2. Tag that commit with `v` plus the `versionName` and push the tag, for example
+   `git tag v2.1 && git push origin v2.1`.
+3. Approve the `release` environment in the workflow run on GitHub. The run
+   ([release.yml](.github/workflows/release.yml)) then tests, builds and signs
+   the APK, and stops if the tag does not match `versionName` or the APK is not
+   signed with the expected certificate.
+4. Check the draft release, which holds `app-release.apk` and its SHA-256
+   checksum, and publish it.
 
 ## Tech stack
 

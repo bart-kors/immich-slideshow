@@ -5,6 +5,11 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+// CI passes the release key through the environment. Without it the local debug keystore signs
+// the release build.
+val ciStoreFile = System.getenv("RELEASE_STORE_FILE")?.takeIf { it.isNotBlank() }
+val localStoreFile = file(System.getProperty("user.home") + "/.android/debug.keystore")
+
 android {
     namespace = "com.immichframe.app"
     compileSdk = 37
@@ -18,11 +23,18 @@ android {
     }
 
     signingConfigs {
-        create("releaseLocal") {
-            storeFile = file(System.getProperty("user.home") + "/.android/debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
+        create("release") {
+            if (ciStoreFile != null) {
+                storeFile = file(ciStoreFile)
+                storePassword = System.getenv("RELEASE_STORE_PASSWORD")
+                keyAlias = System.getenv("RELEASE_KEY_ALIAS")
+                keyPassword = System.getenv("RELEASE_KEY_PASSWORD")
+            } else {
+                storeFile = localStoreFile
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
         }
     }
 
@@ -30,7 +42,10 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = signingConfigs.getByName("releaseLocal")
+            // Unsigned when there is no keystore at all, such as on a fresh CI runner. A missing
+            // RELEASE_STORE_FILE keeps the config, so that the build fails.
+            signingConfig = signingConfigs.getByName("release")
+                .takeIf { ciStoreFile != null || localStoreFile.exists() }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
