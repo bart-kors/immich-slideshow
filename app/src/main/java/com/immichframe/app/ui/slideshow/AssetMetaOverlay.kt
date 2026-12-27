@@ -46,13 +46,20 @@ internal fun AssetMetaOverlay(asset: AssetDto, modifier: Modifier = Modifier) {
     }
 }
 
+// SimpleDateFormat only knows the ISO offset letter X from API 24, so offsets are
+// rewritten to the +hhmm form that Z reads on every version.
 private val isoCandidates = arrayOf(
-    "yyyy-MM-dd'T'HH:mm:ss.SSSXXX",
-    "yyyy-MM-dd'T'HH:mm:ssXXX",
-    "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
-    "yyyy-MM-dd'T'HH:mm:ss'Z'",
+    "yyyy-MM-dd'T'HH:mm:ss.SSSZ",
+    "yyyy-MM-dd'T'HH:mm:ssZ",
     "yyyy-MM-dd'T'HH:mm:ss",
 )
+
+private val isoOffset = Regex("(?:Z|([+-]\\d{2}):?(\\d{2}))$")
+
+/** Rewrites a trailing "Z" or "+hh:mm" to "+hhmm". Leaves other text alone. */
+internal fun withRfc822Offset(raw: String): String = isoOffset.replace(raw) { match ->
+    if (match.value == "Z") "+0000" else match.groupValues[1] + match.groupValues[2]
+}
 
 /**
  * Immich sends localDateTime as the photo's own wall-clock time with a "Z"
@@ -69,10 +76,11 @@ internal fun formatAssetDate(asset: AssetDto): String =
 internal fun formatIsoToDutch(raw: String?, zone: TimeZone): String {
     if (raw.isNullOrBlank()) return ""
     val nl = Locale.forLanguageTag("nl-NL")
+    val text = withRfc822Offset(raw)
     val out = SimpleDateFormat("d MMMM yyyy", nl).apply { timeZone = zone }
     for (pattern in isoCandidates) {
         val _ = runCatching {
-            val parsed = SimpleDateFormat(pattern, Locale.US).apply { timeZone = zone }.parse(raw)
+            val parsed = SimpleDateFormat(pattern, Locale.US).apply { timeZone = zone }.parse(text)
             if (parsed != null) return out.format(parsed)
         }
     }
