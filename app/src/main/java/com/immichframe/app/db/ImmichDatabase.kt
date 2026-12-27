@@ -1,9 +1,10 @@
 package com.immichframe.app.db
 
 import android.content.Context
-import androidx.room.Database
-import androidx.room.Room
-import androidx.room.RoomDatabase
+import androidx.room3.Database
+import androidx.room3.Room
+import androidx.room3.RoomDatabase
+import androidx.sqlite.driver.AndroidSQLiteDriver
 
 @Database(
     entities = [AlbumEntity::class],
@@ -21,7 +22,11 @@ abstract class ImmichDatabase : RoomDatabase() {
                 context.applicationContext,
                 ImmichDatabase::class.java,
                 "immich.db",
-            ).fallbackToDestructiveMigration().build().also { instance = it }
+            )
+                .setDriver(AndroidSQLiteDriver())
+                .fallbackToDestructiveMigration(true)
+                .build()
+                .also { instance = it }
         }
     }
 }

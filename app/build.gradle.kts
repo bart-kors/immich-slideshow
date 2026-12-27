@@ -91,7 +91,7 @@ dependencies {
     implementation(libs.media3.datasource.okhttp)
 
     implementation(libs.room.runtime)
-    implementation(libs.room.ktx)
+    implementation(libs.sqlite.framework)
     ksp(libs.room.compiler)
 
     implementation(libs.koin.android)
