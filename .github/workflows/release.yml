@@ -72,6 +72,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # gh does not check this for drafts, so a rerun would add a second one
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $GITHUB_REF_NAME already exists. Delete the draft first, then rerun."
+            exit 1
+          fi
           cp app/build/outputs/apk/release/app-release.apk app-release.apk
           sha256sum app-release.apk > app-release.apk.sha256
           gh release create "$GITHUB_REF_NAME" app-release.apk app-release.apk.sha256 --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --draft

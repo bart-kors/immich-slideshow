@@ -42,7 +42,7 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            // Unsigned when there is no keystore at all, such as on a fresh CI runner. A missing
+            // Unsigned when there is no keystore at all. A missing
             // RELEASE_STORE_FILE keeps the config, so that the build fails.
             signingConfig = signingConfigs.getByName("release")
                 .takeIf { ciStoreFile != null || localStoreFile.exists() }

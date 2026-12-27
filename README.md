@@ -132,7 +132,7 @@ existing app when both have the same signature, so your own build cannot update
 an app installed from Releases, or the other way around.
 
 Tooling: Kotlin 2.5, AGP 9.5, Gradle 9.9, Compose BOM 2026.09, Room 3.0,
-Media3 1.11, Coil 3.6, Koin 4.2. JDK 17.
+Media3 1.11, Coil 3.6, Koin 4.2. JDK 21.
 
 ## CI and releases
 
