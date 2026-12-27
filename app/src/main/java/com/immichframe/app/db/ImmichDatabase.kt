@@ -24,6 +24,9 @@ abstract class ImmichDatabase : RoomDatabase() {
                 "immich.db",
             )
                 .setDriver(AndroidSQLiteDriver())
+                // One connection is plenty for a small album list. In WAL mode Room 3.0.3 and
+                // the Android driver lose two connections on every app start (Android 6).
+                .setJournalMode(RoomDatabase.JournalMode.TRUNCATE)
                 .fallbackToDestructiveMigration(true)
                 .build()
                 .also { instance = it }
