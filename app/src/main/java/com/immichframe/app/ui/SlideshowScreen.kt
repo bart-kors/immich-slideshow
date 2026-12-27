@@ -25,7 +25,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -248,11 +247,12 @@ fun SlideshowScreen(
 
         // Crossfade overlay for the 30s auto-advance: fades the next image in over the pager.
         // Uses the same blurred-bg + Fit-fg layering so the fade never shows black bars.
-        if (crossfadeAlpha.value > 0f && nextAsset != null && nextAsset.assetType() == AssetType.IMAGE) {
+        if (autoAdvancing && nextAsset != null && nextAsset.assetType() == AssetType.IMAGE) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .alpha(crossfadeAlpha.value),
+                    // Read in the draw phase so the fade does not recompose the screen.
+                    .graphicsLayer { alpha = crossfadeAlpha.value },
             ) {
                 if (blurredBackground) {
                     SubcomposeAsyncImage(
