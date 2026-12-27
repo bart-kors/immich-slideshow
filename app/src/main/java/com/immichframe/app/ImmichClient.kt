@@ -26,6 +26,7 @@ class ImmichClient {
         OkHttpClient.Builder()
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(60, TimeUnit.SECONDS)
+            .trustLetsEncrypt()
             .build()
     }
 
