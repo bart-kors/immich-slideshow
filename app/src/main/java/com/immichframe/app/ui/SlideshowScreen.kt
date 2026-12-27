@@ -121,7 +121,8 @@ fun SlideshowScreen(
         error = null
         albumName = loaded.albumName
         assets = loaded.assets
-        pagerState.scrollToPage(pagerStartPage)
+        // Not scrollToPage(): it waits for the pager, which an empty album never shows.
+        pagerStartPage = pagerState.currentPage
 
         // Pick up new and removed photos quietly. A failed refresh keeps the old list.
         while (true) {
