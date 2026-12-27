@@ -188,9 +188,10 @@ fun SlideshowScreen(
         }
     }
 
-    // 30 s auto-advance timer (images only)
-    LaunchedEffect(pagerState.currentPage, currentAsset?.id) {
-        if (currentAsset?.assetType() == AssetType.IMAGE) {
+    // 30 s auto-advance timer (images only). Keyed on autoAdvancing so it starts
+    // again when a swipe interrupts the crossfade and the page stays the same.
+    LaunchedEffect(pagerState.currentPage, currentAsset?.id, autoAdvancing) {
+        if (!autoAdvancing && currentAsset?.assetType() == AssetType.IMAGE) {
             delay(SLIDE_INTERVAL_MS)
             autoAdvancing = true
         }
@@ -199,11 +200,17 @@ fun SlideshowScreen(
     // Crossfade driver: fade overlay in, snap pager forward, fade overlay out
     LaunchedEffect(autoAdvancing) {
         if (autoAdvancing) {
-            crossfadeAlpha.snapTo(0f)
-            crossfadeAlpha.animateTo(1f, animationSpec = tween(800))
-            pagerState.scrollToPage(pagerState.currentPage + 1)
-            crossfadeAlpha.snapTo(0f)
-            autoAdvancing = false
+            val fromPage = pagerState.currentPage
+            try {
+                crossfadeAlpha.snapTo(0f)
+                crossfadeAlpha.animateTo(1f, animationSpec = tween(800))
+                // The user may have swiped on during the fade. scrollToPage throws
+                // CancellationException when a finger is dragging the pager.
+                if (pagerState.currentPage == fromPage) pagerState.scrollToPage(fromPage + 1)
+            } finally {
+                autoAdvancing = false
+                crossfadeAlpha.snapTo(0f)
+            }
         }
     }
 
